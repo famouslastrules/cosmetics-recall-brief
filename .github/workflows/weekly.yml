@@ -1,0 +1,29 @@
+name: Weekly brief
+on:
+  schedule:
+    - cron: "23 6 * * 6"   # Saturday 06:23 UTC, the morning after the EU report
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: weekly-brief
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest -q tests.test_brief
+      - name: Build, check and send
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: python run.py ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }} ${{ vars.SEND_ENABLED == 'true' && '--send' || '' }}
+      - name: Save the page and history
+        run: |
+          git config user.name "recall-brief"
+          git config user.email "recall-brief@users.noreply.github.com"
+          git add docs data
+          git diff --cached --quiet || git commit -m "Weekly brief"
+          git push

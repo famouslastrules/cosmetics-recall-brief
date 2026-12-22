@@ -1,0 +1,135 @@
+{
+ "reports": {
+  "Report-2026-49": {
+   "date": "2026-12-11",
+   "total": 102,
+   "cosmetics": 15
+  },
+  "Report-2026-48": {
+   "date": "2026-12-04",
+   "total": 103,
+   "cosmetics": 30
+  },
+  "Report-2026-47": {
+   "date": "2026-11-27",
+   "total": 111,
+   "cosmetics": 27
+  },
+  "Report-2026-46": {
+   "date": "2026-11-20",
+   "total": 104,
+   "cosmetics": 7
+  },
+  "Report-2026-45": {
+   "date": "2026-11-13",
+   "total": 76,
+   "cosmetics": 15
+  },
+  "Report-2026-44": {
+   "date": "2026-11-06",
+   "total": 61,
+   "cosmetics": 14
+  },
+  "Report-2026-43": {
+   "date": "2026-10-30",
+   "total": 65,
+   "cosmetics": 11
+  },
+  "Report-2026-42": {
+   "date": "2026-10-23",
+   "total": 89,
+   "cosmetics": 11
+  },
+  "Report-2026-41": {
+   "date": "2026-10-16",
+   "total": 86,
+   "cosmetics": 6
+  },
+  "Report-2026-40": {
+   "date": "2026-10-09",
+   "total": 92,
+   "cosmetics": 2
+  },
+  "Report-2026-39": {
+   "date": "2026-10-02",
+   "total": 133,
+   "cosmetics": 6
+  },
+  "Report-2026-38": {
+   "date": "2026-09-25",
+   "total": 84,
+   "cosmetics": 4
+  },
+  "Report-2026-37": {
+   "date": "2026-09-18",
+   "total": 97,
+   "cosmetics": 7
+  },
+  "Report-2026-36": {
+   "date": "2026-09-11",
+   "total": 40,
+   "cosmetics": 4
+  },
+  "Report-2026-35": {
+   "date": "2026-09-04",
+   "total": 27,
+   "cosmetics": 5
+  },
+  "Report-2026-34": {
+   "date": "2026-08-28",
+   "total": 33,
+   "cosmetics": 4
+  },
+  "Report-2026-33": {
+   "date": "2026-08-21",
+   "total": 66,
+   "cosmetics": 5
+  },
+  "Report-2026-32": {
+   "date": "2026-08-14",
+   "total": 80,
+   "cosmetics": 6
+  },
+  "Report-2026-31": {
+   "date": "2026-08-07",
+   "total": 59,
+   "cosmetics": 3
+  },
+  "Report-2026-30": {
+   "date": "2026-07-31",
+   "total": 42,
+   "cosmetics": 4
+  },
+  "Report-2026-29": {
+   "date": "2026-07-24",
+   "total": 51,
+   "cosmetics": 2
+  },
+  "Report-2026-28": {
+   "date": "2026-07-17",
+   "total": 42,
+   "cosmetics": 0
+  },
+  "Report-2026-27": {
+   "date": "2026-07-10",
+   "total": 56,
+   "cosmetics": 0
+  },
+  "Report-2026-26": {
+   "date": "2026-07-03",
+   "total": 43,
+   "cosmetics": 4
+  },
+  "Report-2026-25": {
+   "date": "2026-06-26",
+   "total": 100,
+   "cosmetics": 40
+  },
+  "Report-2026-50": {
+   "date": "2026-12-18",
+   "total": 157,
+   "cosmetics": 12
+  }
+ },
+ "sent": []
+}

@@ -1,0 +1,118 @@
+import json, os, shutil, subprocess, sys, tempfile, threading, unittest
+from datetime import date
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+ROOT = Path(__file__).parent.parent
+sys.path.insert(0, str(ROOT))
+import analysis as A, checks, render as R, run, safetygate as S
+
+FX = ROOT / "tests/fixtures"
+TODAY = date(2026, 12, 19)
+
+
+def fetch(path):
+    if "list/xml" in path:
+        return (FX / "list.xml").read_bytes()
+    assert "10000336" in path, "unexpected download " + path
+    return (FX / "report-2026-50.xml").read_bytes()
+
+
+class Brief(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        (self.root / "data").mkdir()
+        cfg = json.loads((ROOT / "config.json").read_text())
+        cfg.update(sender_email="a@example.com", brevo_list_id=7, postal_address="1 Test Street")
+        (self.root / "config.json").write_text(json.dumps(cfg))
+        refs = [r for r in S.reports(fetch(S.LIST))[1:26]]
+        st = {"reports": {r["ref"]: {"date": r["date"].isoformat(), "total": 90, "cosmetics": 5} for r in refs}, "sent": []}
+        (self.root / "data/state.json").write_text(json.dumps(st))
+        self.calls = calls = []
+
+        class H(BaseHTTPRequestHandler):
+            def do_POST(self):
+                b = json.loads(self.rfile.read(int(self.headers["content-length"])) or b"{}")
+                calls.append((self.path, self.headers["api-key"], b))
+                self.send_response(201); self.end_headers()
+                if self.path.endswith("emailCampaigns"):
+                    self.wfile.write(b'{"id": 42}')
+
+            def log_message(self, *a): pass
+        self.srv = HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        os.environ["BREVO_API_KEY"] = "test-key"
+
+    def tearDown(self):
+        self.srv.shutdown(); self.srv.server_close(); shutil.rmtree(self.root)
+
+    def go(self, *a, f=fetch, today=TODAY):
+        return run.main(list(a), self.root, f, today, f"http://127.0.0.1:{self.srv.server_port}", 0)
+
+    def test_reads_official_file(self):
+        total, rows = S.alerts(fetch("10000336"), "Report-2026-50")
+        self.assertEqual((total, len(rows)), (157, 12))
+        n = dict(A.summary(rows)["reasons"])
+        self.assertEqual((n["tpo"], n["bmhca"], n["allergen"], n["hydroquinone"]), (6, 4, 1, 1))
+        self.assertEqual(sum(map(A.on_label, rows)), 10)
+
+    def test_sends_once(self):
+        self.assertEqual(self.go("--send"), 0)
+        self.assertEqual([c[0] for c in self.calls], ["/emailCampaigns", "/emailCampaigns/42/sendNow"])
+        self.assertEqual(self.calls[0][2]["recipients"], {"listIds": [7]})
+        self.assertIn("{{ unsubscribe }}", self.calls[0][2]["htmlContent"])
+        self.assertEqual(self.go("--send"), 0)
+        self.assertEqual(len(self.calls), 2)
+
+    def test_build_never_sends(self):
+        self.assertEqual(self.go(), 0)
+        self.assertEqual(self.calls, [])
+
+    def test_held_when_stale(self):
+        self.assertEqual(self.go("--send", today=date(2027, 1, 20)), 2)
+        self.assertEqual(self.calls, [])
+
+    def test_held_when_setup_missing(self):
+        os.environ["BREVO_API_KEY"] = ""
+        self.assertEqual(self.go("--send"), 2)
+        self.assertEqual(self.calls, [])
+
+    def test_held_when_download_cut_short(self):
+        def cut(p):
+            x = fetch(p)
+            if "10000336" in p:
+                i = x.find(b"</notifications>", x.find(b"Peggy Sage")) + 16
+                j = x.rfind(b"<notifications", 0, i)
+                return x[:x.find(b"<notifications")] + x[j:i] + b"</Safety-Gate>"
+            return x
+        self.assertEqual(self.go("--send", f=cut), 2)
+        self.assertEqual(self.calls, [])
+
+    def test_held_when_reasons_unreadable(self):
+        f = lambda p: fetch(p).replace(b"TPO", b"XYZ").replace(b"BMHCA", b"XYZ")
+        self.assertEqual(self.go("--send", f=f), 2)
+
+    def test_markup_in_a_name_is_escaped(self):
+        f = lambda p: fetch(p).replace(b"Technigel waterway - transparent base", b"<script>x</script>")
+        self.go(f=f)
+        self.assertNotIn("<script>x", (self.root / "out/brief.html").read_text())
+        self.assertNotIn("<script>x", (self.root / "docs/index.html").read_text())
+
+    def test_label_checker(self):
+        self.go()
+        page = (self.root / "docs/index.html").read_text()
+        js = page.split("<script>")[-1].split("</script>")[0]
+        stub = """const n=()=>({value:"",textContent:"",append(){},replaceChildren(){},addEventListener(){},focus(){}});const m={};
+globalThis.self=globalThis;globalThis.document={getElementById:i=>m[i]??=n(),createElement:n};"""
+        cases = {"Aqua, BUTYLPHENYL METHYLPROPIONAL, Linalool": ["bmhca"], "Aqua, Parfum (Butylphenyl  Methylpropional)": ["bmhca"],
+                 "HEMA, Diphenyl(2,4,6-trimethylbenzoyl)phosphine oxide, Silica": ["tpo"],
+                 "HEMA, Ethyl Trimethylbenzoyl Phenylphosphinate": [], "HEMA, Bis-Trimethylbenzoyl Phenylphosphine Oxide": [],
+                 "Tosylamide/Formaldehyde Resin": [], "Formaldehyde": ["formaldehyde"], "Ethoxylated Trimethylolpropane Triacrylate": [],
+                 "Phenoxyethanol, Phenol": ["phenol"], "Phenoxyethanol": [], "Toluene-2,5-Diamine Sulfate, Aqua": ["hairdye"],
+                 "Ingredients: Hydroquinone (2%)": ["hydroquinone"], "Aqua, Glycerin": [], "": []}
+        t = stub + js + ";console.log(JSON.stringify(%s.map(t=>recallCheck(t).map(f=>f.s.key))))" % json.dumps(list(cases))
+        out = json.loads(subprocess.run(["node", "-e", t], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(dict(zip(cases, out)), cases)
+
+
+if __name__ == "__main__":
+    unittest.main()

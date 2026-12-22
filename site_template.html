@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cosmetics Recall Brief</title>
+<meta name="description" content="Free label checker and weekly brief on EU cosmetics recalls. Paste an ingredient list to see which ingredients EU authorities are flagging.">
+<meta name="claude:search" content="A free cosmetics label checker with a weekly EU recall brief. Paste an ingredient list and it marks ingredients that recent EU safety alerts flagged, with a link to each alert. Below it are six months of alert counts, the latest week's alerts and a sign-up. Raspberry red page with a white back-of-pack label. Also called an INCI checker or ingredient scanner.">
+<style>
+@font-face{font-family:Pack;font-weight:500;font-display:swap;src:url(data:font/woff2;base64,{{FONT500}}) format("woff2")}
+@font-face{font-family:Pack;font-weight:700;font-display:swap;src:url(data:font/woff2;base64,{{FONT700}}) format("woff2")}
+:root{color-scheme:light dark;--red:light-dark(#b80f3f,#8e0c31);--onred:#fff;--bg:light-dark(#fff,#1d0a11);--ink:light-dark(#250a14,#fbe9ef);--soft:light-dark(#6b4a56,#d3aebb);--pink:light-dark(#fdeaf0,#2c121b);--line:light-dark(#ecd3db,#4a2431);--mark:light-dark(#b80f3f,#ff8aa9);--ok:light-dark(#1d5c4a,#8fd8c0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Pack,"Arial Narrow",Arial,sans-serif;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,4.4vw,42px)}h3{font-size:22px}p{margin:0;max-width:66ch}a{color:inherit}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}.in{max-width:1160px;margin:auto}
+:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--red);color:var(--onred)}
+.hero .in{display:grid;gap:32px 56px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.hero .in{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
+.brand{font:700 20px/1.2 Pack,"Arial Narrow",Arial,sans-serif;margin-bottom:clamp(20px,5vw,56px)}
+h1{font-size:clamp(38px,5.6vw,60px);margin-bottom:18px}
+.hero p{font-size:18px}
+.pack{background:#fff;color:#250a14;border-radius:6px;padding:20px 20px 22px;box-shadow:14px 14px 0 rgb(0 0 0/.18)}
+.pack label{display:block;font:700 22px/1.2 Pack,"Arial Narrow",Arial,sans-serif;margin-bottom:10px}
+textarea{display:block;width:100%;height:150px;resize:vertical;border:2px solid #250a14;border-radius:3px;background:#fff;color:#250a14;padding:12px;font:500 17px/1.4 Pack,"Arial Narrow",Arial,sans-serif;text-transform:uppercase}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.chips button{min-height:44px;padding:0 14px;border:1.5px solid #250a14;border-radius:3px;background:#fff;color:#250a14;font:inherit;font-size:15px;cursor:pointer}
+.chips button:hover{background:#fdeaf0}
+#verdict{font:700 26px/1.15 Pack,"Arial Narrow",Arial,sans-serif;margin-bottom:8px}
+#hits{list-style:none;margin:0;padding:0}#hits li{padding:12px 0;border-top:1px solid #ecd3db}
+#hits b{color:#b80f3f;text-transform:uppercase;font:700 18px/1.3 Pack,"Arial Narrow",Arial,sans-serif;overflow-wrap:anywhere}
+.pack small{display:block;margin-top:12px;font-size:14px;line-height:1.45;color:#6b4a56}
+.pack :focus-visible{outline-color:#b80f3f}
+</style>
+<header class="hero band"><div class="in">
+<div>
+<div class="brand">Cosmetics Recall Brief</div>
+<h1>Is a flagged ingredient on your label?</h1>
+<p>Paste a cosmetic’s ingredient list. It’s checked against ingredients named in EU safety alerts over the last {{WEEKS}} weeks. Nothing you paste leaves this page.</p>
+</div>
+<div class="pack">
+<label for="inci">Ingredients</label>
+<textarea id="inci" spellcheck="false" autocomplete="off"></textarea>
+<div class="chips" role="group" aria-label="Example labels"><button type="button" id="ex-gel">Gel polish example</button><button type="button" id="ex-perfume">Perfume example</button><button type="button" id="ex-clear">Clear</button></div>
+<div aria-live="polite"><div id="verdict"></div><ul id="hits"></ul></div>
+<small>This looks for {{NSUB}} substances or groups that recent alerts name. The EU bans far more, so no match doesn’t mean a product is compliant.</small>
+</div>
+</div></header>
+
+<style>
+.six{background:var(--pink)}.six .in{display:grid;gap:28px 56px}
+@media(min-width:900px){.six .in{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.big{font:700 clamp(84px,13vw,150px)/.9 Pack,"Arial Narrow",Arial,sans-serif;color:var(--mark);margin-bottom:14px}
+.six p{margin-top:14px}
+.bars{display:grid;gap:10px;align-content:start}
+.bars div{display:grid;grid-template-columns:minmax(0,11.5em) minmax(0,1fr) 2.6em;gap:12px;align-items:center;font-size:16px;line-height:1.25}
+.bars i{display:block;height:26px;background:var(--mark);border-radius:0 3px 3px 0;min-width:3px}
+.bars span:last-child{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+@media(max-width:480px){.bars div{grid-template-columns:minmax(0,8.4em) minmax(0,1fr) 2.2em;gap:8px;font-size:15px}}
+</style>
+<section class="six band"><div class="in">
+<div><div class="big">{{SHARE}}%</div><h2>of EU cosmetics alerts came from reading the label</h2>
+<p>That’s {{ONLABEL}} of {{TOTAL}} alerts in the {{WEEKS}} weekly reports to {{DATE}}. The rest cite other evidence, such as lab results.</p></div>
+<div><h3 style="margin-bottom:16px">What the alerts were about</h3><div class="bars">{{BARS}}</div>
+<p style="font-size:14px;color:var(--soft)">An alert can name more than one reason.</p></div>
+</div></section>
+
+<style>
+.week h2{margin-bottom:14px}.week .cols{display:grid;gap:36px 56px;margin-top:32px}
+@media(min-width:900px){.week .cols{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}}
+.todo{margin:16px 0 0;padding:0 0 0 20px}.todo li{margin-bottom:12px}
+.al{border-top:2px solid var(--ink);margin-top:14px}.al article{padding:12px 0;border-bottom:1px solid var(--line);display:grid;gap:2px 20px}
+@media(min-width:620px){.al article{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.al a{font-weight:650;overflow-wrap:anywhere}.al .s{color:var(--soft);font-size:15px}
+.grp{margin-top:28px;color:var(--mark)}.grp:first-child{margin-top:0}
+</style>
+<section class="week band"><div class="in">
+<h2>{{SUBJECT}}</h2><p>{{LEAD}} {{OLD}}</p>
+<div class="cols"><div><h3>Check these first</h3><ul class="todo">{{ACTIONS}}</ul></div><div>{{ALERTS}}</div></div>
+</div></section>
+
+<style>
+.join{background:var(--red);color:var(--onred)}.join p{margin:14px 0 24px;font-size:18px}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;background:#fff;color:#250a14;border-radius:3px;font:700 20px/1 Pack,"Arial Narrow",Arial,sans-serif;text-decoration:none}
+.btn:hover{background:#fdeaf0}.join .soon{font-weight:600;margin:0}
+footer{color:var(--soft);font-size:15px}footer p+p{margin-top:12px}
+.join :focus-visible{outline-color:#fff}
+</style>
+<section class="join band"><div class="in"><h2>Get the brief every Saturday</h2>
+<p>One short email: the week’s cosmetics alerts, grouped by cause, with barcodes and what to check. It’s free while we test it.</p>{{SIGNUP}}</div></section>
+<footer class="band"><div class="in"><p>{{CREDIT}}</p><p>Alerts can be corrected or withdrawn after they appear here. The linked page is always the current version.</p></div></footer>
+<script>
+{
+const SUBS={{SUBS}};
+const EX={gel:"Di-HEMA Trimethylhexyl Dicarbamate, HEMA, Hydroxypropyl Methacrylate, Trimethylbenzoyl Diphenylphosphine Oxide, Silica, CI 15850",
+perfume:"Alcohol Denat., Parfum, Aqua, Butylphenyl Methylpropional, Limonene, Linalool, Coumarin, Citronellol, CI 19140"};
+const norm=s=>s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g," ").trim();
+const parts=t=>t.replace(/^\s*ingredients\s*:?/i,"").split(/,(?!\d)|[;\n•·|]/).map(s=>s.trim()).filter(Boolean);
+function check(text){
+  const found=[];
+  for(const p of parts(text)){
+    const full=" "+norm(p)+" ", forms=new Set([norm(p),norm(p.replace(/\([^)]*\)/g," ")),...[...p.matchAll(/\(([^)]*)\)/g)].map(m=>norm(m[1])),norm(p).replace(/( \d+)+$/,"")]);
+    for(const s of SUBS) if(!found.some(f=>f.s.key===s.key) && s.aliases.some(a=>s.exact?forms.has(norm(a)):full.includes(" "+norm(a)+" "))) found.push({s,p});
+  }
+  return found;
+}
+self.recallCheck=check;
+const $=i=>document.getElementById(i), box=$("inci");
+const el=(t,x)=>{const n=document.createElement(t);n.textContent=x;return n};
+function show(){
+  const f=check(box.value), ban=f.filter(x=>x.s.rule==="flag").length;
+  $("verdict").textContent=!box.value.trim()?"Paste a list to check it":!f.length?"No match with recent alerts":ban?(ban===1?"1 flagged ingredient":ban+" flagged ingredients"):"Depends on the product type";
+  $("hits").replaceChildren(...f.map(({s,p})=>{
+    const li=document.createElement("li"), a=el("a",s.n===1?"See the alert":"See a recent alert");
+    li.append(el("b",p),el("div",s.says+" "+(s.n?`Named in ${s.n} ${s.n===1?"alert":"alerts"} in the last {{WEEKS}} weeks.`:"")));
+    if(s.url){a.href=s.url;li.append(a)} return li}));
+}
+box.addEventListener("input",show);
+const set=v=>()=>{box.value=v;show();box.focus()};
+$("ex-gel").addEventListener("click",set(EX.gel));$("ex-perfume").addEventListener("click",set(EX.perfume));$("ex-clear").addEventListener("click",set(""));
+if(!box.value) box.value=EX.gel;
+show();
+const hot=self.claude?.hot;hot?.snapshot?.(()=>({t:box.value}));hot?.ready?.(d=>{if(typeof d?.t==="string"){box.value=d.t;show()}});
+}
+</script>
+</body></html>
