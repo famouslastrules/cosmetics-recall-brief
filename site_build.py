@@ -1,10 +1,16 @@
 """Rebuild the public page from the template and the latest data."""
 import json
+from datetime import datetime
 from html import escape as e
 from pathlib import Path
 import analysis as A, render as R
 
 HERE = Path(__file__).parent
+BANNED = json.loads((HERE / "banned.json").read_text("utf-8"))
+
+
+def in_script(x):
+    return json.dumps(x, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
 def build(root, cfg, m, alerts, history):
@@ -28,7 +34,9 @@ def build(root, cfg, m, alerts, history):
             "WEEKS": str(len(history)), "NSUB": str(len(A.SUBSTANCES)), "TOTAL": str(s["n"]), "ONLABEL": str(s["on_label"]),
             "SHARE": str(round(100 * s["on_label"] / max(1, s["n"]))), "DATE": R.day(m["date"]), "BARS": bars, "SUBJECT": e(m["subject"]),
             "LEAD": e(R.lead(m)), "OLD": e(R.old_note(m)), "ACTIONS": "".join(f"<li>{e(t)}</li>" for t in m["actions"]), "ALERTS": body,
-            "SIGNUP": signup, "CREDIT": e(R.CREDIT), "SUBS": json.dumps(subs, ensure_ascii=False).replace("<", "\\u003c")}
+            "SIGNUP": signup, "CREDIT": e(R.CREDIT), "SUBS": in_script(subs),
+            "BANNED": in_script(BANNED["banned"]), "CHECKER": (HERE / "checker.js").read_text("utf-8"), "NAMED": f'{len({b[0] for b in BANNED["banned"]}):,}',
+            "ENTRIES": f'{BANNED["entries"]:,}', "LISTDATE": R.day(datetime.strptime(BANNED["updated"], "%d/%m/%Y").date())}
     page = (HERE / "site_template.html").read_text("utf-8")
     for k, v in fill.items():
         page = page.replace("{{" + k + "}}", v)

@@ -24,7 +24,17 @@ A stale or cut-short report, a missing or invalid link, a duplicate case, too ma
     python run.py --files tests/fixtures    # build from the saved 18 December 2026 report
     python -m unittest tests.test_brief
 
+## Label checker
+
+`checker.js` holds the matching rules, for the page and for whole product ranges:
+
+    node tools/bulk_check.mjs range.csv > report.csv
+
+It looks up the substances in `substances.json` first, then `banned.json`. To refresh `banned.json`, export Annexes II to VI from CosIng as `annex_II.csv` to `annex_VI.csv` into one folder and run `python tools/build_banned.py FOLDER`. Then check the dates and notes at the top of that script, because CosIng's export drops footnotes such as later start dates.
+
+It checks names only: not amounts, restricted ingredients (Annex III) or claims.
+
 ## Source and licence
 
-Alerts: European Commission, Safety Gate, © European Union, CC BY 4.0. The credit line must stay in the email and on the page. Product photos are not used, because they may belong to others. Don't use the EU emblem or suggest the EU endorses this.
+Alerts: European Commission, Safety Gate, © European Union, CC BY 4.0. The credit line must stay in the email and on the page. Banned list: European Commission, CosIng, Annex II of Regulation (EC) No 1223/2009, © European Union, CC BY 4.0, names selected and simplified. Product photos are not used, because they may belong to others. Don't use the EU emblem or suggest the EU endorses this.
 Font: Archivo Narrow, SIL Open Font License (`assets/FONT-LICENSE.txt`).

@@ -1,4 +1,4 @@
-import json, os, shutil, subprocess, sys, tempfile, threading, unittest
+import csv, io, json, os, shutil, subprocess, sys, tempfile, threading, unittest
 from datetime import date
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -108,10 +108,33 @@ globalThis.self=globalThis;globalThis.document={getElementById:i=>m[i]??=n(),cre
                  "HEMA, Ethyl Trimethylbenzoyl Phenylphosphinate": [], "HEMA, Bis-Trimethylbenzoyl Phenylphosphine Oxide": [],
                  "Tosylamide/Formaldehyde Resin": [], "Formaldehyde": ["formaldehyde"], "Ethoxylated Trimethylolpropane Triacrylate": [],
                  "Phenoxyethanol, Phenol": ["phenol"], "Phenoxyethanol": [], "Toluene-2,5-Diamine Sulfate, Aqua": ["hairdye"],
-                 "Ingredients: Hydroquinone (2%)": ["hydroquinone"], "Aqua, Glycerin": [], "": []}
+                 "Ingredients: Hydroquinone (2%)": ["hydroquinone"], "Aqua, Glycerin": [], "": [],
+                 "Aqua, Isobutylparaben": ["eu1375"], "Dibutyl Phthalate,Aqua": ["eu675"], "Aqua, Triphenyl Phosphate": ["eu1767"],
+                 "Aqua,1,2-Hexanediol,Phenoxyethanol": [], "Butyl Acetate, N,N-Dimethyl-p-toluidine": ["eu1745"],
+                 "Methylparaben, Retinol, Parfum, Petrolatum, Butane, CI 77891, CI 15850": [], "Silver": ["eu1727"], "CI 19140/CI 45380": ["eu1334"],
+                 "Linalool, Butylphenyl\nMethylpropional, Limonene": ["bmhca"], "Aqua\nPhenol\nGlycerin": ["phenol"],
+                 "Linalool, Butylphenyl, Methylpropional": ["bmhca"]}
         t = stub + js + ";console.log(JSON.stringify(%s.map(t=>recallCheck(t).map(f=>f.s.key))))" % json.dumps(list(cases))
-        out = json.loads(subprocess.run(["node", "-e", t], capture_output=True, text=True, check=True).stdout)
+        out = json.loads(subprocess.run(["node", "-"], input=t, capture_output=True, text=True, check=True).stdout)
         self.assertEqual(dict(zip(cases, out)), cases)
+
+    def test_banned_list(self):
+        d = json.loads((ROOT / "banned.json").read_text("utf-8"))
+        self.assertGreater(len(d["banned"]), 1200)
+        self.assertGreater(d["entries"], len(d["banned"]))
+        names = [n for b in d["banned"] for n in b[3]]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertLessEqual({b[1] for b in d["banned"]}, {"flag", "depends"})
+        self.assertIn("1 January 2027", next(b[4] for b in d["banned"] if b[0] == "1767"))
+
+    def test_bulk_check(self):
+        f = self.root / "range.csv"
+        f.write_text('Brand Name,Product Name,Main Ingredients,Ingredient List\nX,Gel A,Shine,"HEMA, Trimethylbenzoyl Diphenylphosphine Oxide"\nX,Cream B,TPO,"Aqua, Glycerin"\nX,=Oil C,,"Parfum, Butylphenyl Methylpropional"\nX,D,,\nX,E,,' + "Aqua Glycerin Parfum " * 9 + "\n", "utf-8")
+        r = subprocess.run(["node", ROOT / "tools/bulk_check.mjs", f], capture_output=True, text=True, check=True)
+        rows = list(csv.reader(io.StringIO(r.stdout.lstrip("\ufeff"))))
+        self.assertEqual([x[1] for x in rows[1:]], ["Banned ingredient", "No match", "Banned ingredient", "No ingredient list given",
+                                                   "Couldn’t read: no commas between ingredients"])
+        self.assertEqual(rows[3][0], "'=Oil C")
 
 
 if __name__ == "__main__":
