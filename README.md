@@ -24,6 +24,10 @@ A stale or cut-short report, a missing or invalid link, a duplicate case, too ma
     python run.py --files tests/fixtures    # build from the saved 18 December 2026 report
     python -m unittest tests.test_brief
 
+## Pages for searches
+
+`pages.py` also writes a page for each substance in `pages.json`, a page for each weekly report and `sitemap.xml`. The ban dates in `pages.json` are written by hand, each with its source, so check the source when a rule changes. Alerts older than `weeks_kept` stay in `data/alerts.json` for their weekly pages, but don't count in any total.
+
 ## Label checker
 
 `checker.js` holds the matching rules, for the page and for whole product ranges:

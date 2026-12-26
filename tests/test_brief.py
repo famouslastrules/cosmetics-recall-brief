@@ -1,4 +1,4 @@
-import csv, io, json, os, shutil, subprocess, sys, tempfile, threading, unittest
+import csv, io, json, os, re, shutil, subprocess, sys, tempfile, threading, unittest
 from datetime import date
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -117,6 +117,33 @@ globalThis.self=globalThis;globalThis.document={getElementById:i=>m[i]??=n(),cre
         t = stub + js + ";console.log(JSON.stringify(%s.map(t=>recallCheck(t).map(f=>f.s.key))))" % json.dumps(list(cases))
         out = json.loads(subprocess.run(["node", "-"], input=t, capture_output=True, text=True, check=True).stdout)
         self.assertEqual(dict(zip(cases, out)), cases)
+
+    def test_search_pages(self):
+        """Pages for substances and weeks: right counts, working links, and a week keeps its page after it leaves the window."""
+        rows = [dict(a, report="Report-2026-20", case=a["case"] + "x") for a in S.alerts(fetch("10000336"), "x")[1]]
+        st = json.loads((self.root / "data/state.json").read_text())
+        st["reports"]["Report-2026-20"] = {"date": "2026-05-22", "total": 90, "cosmetics": len(rows)}
+        (self.root / "data/state.json").write_text(json.dumps(st))
+        (self.root / "data/alerts.json").write_text(json.dumps(rows))
+        self.assertEqual(self.go(f=lambda p: fetch(p).replace(b"Technigel waterway - transparent base", b"<script>x</script>")), 0)
+        docs = self.root / "docs"
+        self.assertEqual({d.name for d in (docs / "weeks").iterdir() if d.is_dir()}, {"2026-05-22", "2026-12-18"})
+        self.assertEqual(len(json.loads((self.root / "data/alerts.json").read_text())), 24)
+        tpo = (docs / "tpo/index.html").read_text()
+        self.assertIn("6 alerts in the last 26 weekly reports", tpo)
+        self.assertIn("out of 12 cosmetics alerts up to 18 December 2026", tpo)
+        self.assertEqual(tpo.count("<article>"), 6)
+        self.assertIn("12 alerts", (docs / "index.html").read_text())
+        files = list(docs.rglob("index.html"))
+        self.assertEqual((docs / "sitemap.xml").read_text().count("<loc>"), len(files))
+        for f in files:
+            text = f.read_text()
+            self.assertNotIn("<script>x", text)
+            self.assertNotIn("{{", text.split("<script>")[0])
+            for u in re.findall(r'href="([^"]*)"', text):
+                if not u.startswith("http"):
+                    to = f.parent / u
+                    self.assertTrue((to / "index.html" if u.endswith("/") or not u else to).exists(), f"{f}: {u}")
 
     def test_banned_list(self):
         d = json.loads((ROOT / "banned.json").read_text("utf-8"))

@@ -7,7 +7,7 @@ Exit codes: 0 done or nothing new, 2 held back by a check.
 import argparse, json, os, sys, time
 from datetime import date
 from pathlib import Path
-import analysis as A, checks, render, safetygate as S, send, site_build
+import analysis as A, checks, pages, render, safetygate as S, send, site_build
 
 ROOT = Path(__file__).parent
 
@@ -48,8 +48,8 @@ def main(argv=None, root=ROOT, fetch=S.get, today=None, brevo="https://api.brevo
         alerts = [a for a in alerts if a["report"] != r["ref"]] + rows
         time.sleep(pause if len(new) > 1 else 0)
     keep = [r["ref"] for r in recent]
-    alerts = sorted((a for a in alerts if a["report"] in keep), key=lambda a: keep.index(a["report"]))
-    state["reports"] = {k: v for k, v in state["reports"].items() if k in keep}
+    alerts.sort(key=lambda a: state["reports"][a["report"]]["date"], reverse=True)   # older weeks stay, for their own pages
+    window = [a for a in alerts if a["report"] in keep]
 
     history = [{"ref": k, "date": state["reports"][k]["date"], "n": state["reports"][k]["cosmetics"]} for k in keep if k in state["reports"]]
     rows = [a for a in alerts if a["report"] == newest["ref"]]
@@ -58,7 +58,8 @@ def main(argv=None, root=ROOT, fetch=S.get, today=None, brevo="https://api.brevo
     (root / "out").mkdir(exist_ok=True)
     (root / "out/brief.html").write_text(html, "utf-8")
     (root / "out/brief.txt").write_text(text, "utf-8")
-    site_build.build(root, cfg, m, alerts, history)
+    site_build.build(root, cfg, m, window, history)
+    pages.build(root, cfg, alerts, state["reports"], [w["ref"] for w in history])
     save(root / "data/alerts.json", alerts)
     save(root / "data/state.json", state)
     print(m["subject"])
