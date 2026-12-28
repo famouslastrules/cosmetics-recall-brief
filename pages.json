@@ -21,5 +21,17 @@
   "name": "Butylphenyl Methylpropional",
   "names": "Supplier documents may use the chemical name 2-(4-tert-butylbenzyl)propionaldehyde, the trade name Lilial or the CAS number 80-54-6.",
   "not": "",
-  "why": "The alerts say that BMHCA may harm the reproductive system and the unborn child, and may cause skin sensitisation."}
+  "why": "The alerts say that BMHCA may harm the reproductive system and the unborn child, and may cause skin sensitisation."},
+ {"key": "triphenyl-phosphate", "alert": "triphenyl phosphate|\\bt(?:ph)?p\\b", "title": "Triphenyl Phosphate ban in nail polish: EU dates for 2027 and 2028",
+  "h1": "Triphenyl Phosphate: EU ban dates",
+  "lead": "Triphenyl Phosphate, or TPP, is a plasticiser used in nail polish. From 1 January 2027, new products containing it can’t be put on the EU market. From 1 July 2028, none can be sold there.",
+  "description": "Triphenyl Phosphate (TPP or TPHP) in nail polish: the EU bans new products from 1 January 2027 and all sales from 1 July 2028. See what to look for on the label.",
+  "rules": [["EU and Northern Ireland", "1 January 2027", "1 July 2028", "Regulation (EU) 2026/909", "https://eur-lex.europa.eu/eli/reg/2026/909/oj"]],
+  "notes": ["The first date covers products supplied in the EU for the first time from that day. Stock already on the EU market can be sold until the end of 30 June 2028.",
+            "This is EU law, so it doesn’t cover Great Britain. We found no date for Great Britain when we checked on 28 December 2026."],
+  "name": "Triphenyl Phosphate",
+  "names": "Supplier documents may say TPP, TPHP or CAS number 115-86-6.",
+  "not": "It isn’t TPO, the gel polish ingredient that the EU banned in 2025.",
+  "why": "The EU’s scientific committee couldn’t confirm that it is safe in nail products, because it couldn’t rule out damage to genes. Labels don’t always show it: in one study, eight of ten nail polishes contained it, and two of those eight didn’t list it. Ask your supplier to confirm in writing.",
+  "sources": [["The scientific committee’s opinion", "https://health.ec.europa.eu/publications/sccs-opinion-triphenyl-phosphate-cas-no-204-112-2-ec-no-115-86-6_en"], ["The nail polish study", "https://pubmed.ncbi.nlm.nih.gov/26485058/"]]}
 ]

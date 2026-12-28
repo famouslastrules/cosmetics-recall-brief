@@ -40,18 +40,23 @@ LINKS = [(p["key"] + "/", p["h1"]) for p in PAGES] + [("weeks/", "Past weekly re
 
 
 def substance(cfg, p, window, dates):
-    rows = [a for a in window if p["key"] in A.reasons(a)]
+    # "alert": the wording to look for when the substance isn't in substances.json, because no alert has named it yet
+    rows = [a for a in window if (re.search(p["alert"], a["danger"].lower()) if "alert" in p else p["key"] in A.reasons(a))]
     kinds = " and ".join(f"{k} ({n})" for k, n in A.summary(rows)["products"][:2])
     trs = "".join(f'<tr><th scope="row">{e(w)}</th><td data-l="New products banned from">{e(n)}</td><td data-l="All sales banned from">{e(s)}</td>'
                   f'<td data-l="Source"><a href="{e(u)}">{e(t)}</a></td></tr>' for w, n, s, t, u in p["rules"])
+    sources = "".join(f'<a href="{e(u)}">{e(t)}</a>' for t, u in p.get("sources", []))
+    sources = f'<p class="nav">{sources}</p>' if sources else ""
     body = (f'<section class="band"><div class="in"><h2>When the ban starts</h2><table class="rules"><thead><tr><th scope="col">Where</th><th scope="col">New products banned from</th>'
             f'<th scope="col">All sales banned from</th><th scope="col">Source</th></tr></thead><tbody>{trs}</tbody></table>'
             + "".join(f"<p>{e(t)}</p>" for t in p["notes"]) + "</div></section>"
             f'<section class="band pink"><div class="in"><h2>What to look for on the label</h2><p class="name">{e(p["name"])}</p><p>{e(p["names"])}</p>'
-            + (f'<p>{e(p["not"])}</p>' if p["not"] else "") + f'<p>{e(p["why"])}</p></div></section>'
-            f'<section class="band"><div class="in"><h2>{R.plural(len(rows), "alert")} in the last {len(dates)} weekly reports</h2>')
+            + (f'<p>{e(p["not"])}</p>' if p["not"] else "") + f'<p>{e(p["why"])}</p>{sources}</div></section>'
+            f'<section class="band"><div class="in"><h2>{R.plural(len(rows), "alert") if rows else "No alerts"} in the last {len(dates)} weekly reports</h2>')
     if rows:
         body += f"<p>That’s out of {R.plural(len(window), 'cosmetics alert')} up to {R.day(max(dates.values()))}. The most common product types were {e(kinds)}.</p>"
+    else:
+        body += f"<p>None of the {R.plural(len(window), 'cosmetics alert')} up to {R.day(max(dates.values()))} named this ingredient. This page is updated every Saturday.</p>"
     for ref, d in sorted(dates.items(), key=lambda x: x[1], reverse=True):
         week = [a for a in rows if a["report"] == ref]
         if week:

@@ -19,7 +19,8 @@ OUTRIGHT = {"1374", "1375"}   # one paraben each; the wording only adds its salt
 # Label names the export leaves out
 ADD = {"1374": ["Sodium Isopropylparaben"], "1375": ["Sodium Isobutylparaben"], "1388": ["Cyclotetrasiloxane"],
        "1726": ["Colloidal Copper"], "1727": ["Silver"]}
-# Bans with a later start, from the footnotes that the export drops. 1767: Regulation (EU) 2026/909, Annex, point 1(b)
+# Bans with a later start, from the footnotes that the export drops. 1767: Regulation (EU) 2026/909, Annex, point 1(b),
+# printed there as entry 1752 and renumbered by a correction of 8 May 2026
 DATES = {"1767": "From 1 January 2027, products containing it can’t be newly placed on the EU market. From 1 July 2028, they can’t be sold at all."}
 NOTES = {"1388": "D4 is a banned silicone, and cyclomethicone is a mixture that can contain it. Ask the supplier."}
 NOT_IT = {"4 6 dimethyl pyran 2 one", "defined cell culture media", "fruit", "pitch"}

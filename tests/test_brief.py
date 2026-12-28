@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
-import analysis as A, checks, render as R, run, safetygate as S
+import analysis as A, checks, pages, render as R, run, safetygate as S
 
 FX = ROOT / "tests/fixtures"
 TODAY = date(2026, 12, 19)
@@ -134,6 +134,10 @@ globalThis.self=globalThis;globalThis.document={getElementById:i=>m[i]??=n(),cre
         self.assertIn("out of 12 cosmetics alerts up to 18 December 2026", tpo)
         self.assertEqual(tpo.count("<article>"), 6)
         self.assertIn("12 alerts", (docs / "index.html").read_text())
+        self.assertIn("None of the 12 cosmetics alerts", (docs / "triphenyl-phosphate/index.html").read_text())
+        tpp = next(p for p in pages.PAGES if p["key"] == "triphenyl-phosphate")
+        rows[0]["danger"] = "According to the list of ingredients, the product contains Triphenyl Phosphate (TPHP)."
+        self.assertIn("1 alert in the last 1 weekly reports", pages.substance({"name": "x", "site_url": "x"}, tpp, rows, {"Report-2026-20": date(2026, 5, 22)}))
         files = list(docs.rglob("index.html"))
         self.assertEqual((docs / "sitemap.xml").read_text().count("<loc>"), len(files))
         for f in files:
