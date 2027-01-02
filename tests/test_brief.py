@@ -113,7 +113,10 @@ globalThis.self=globalThis;globalThis.document={getElementById:i=>m[i]??=n(),cre
                  "Aqua,1,2-Hexanediol,Phenoxyethanol": [], "Butyl Acetate, N,N-Dimethyl-p-toluidine": ["eu1745"],
                  "Methylparaben, Retinol, Parfum, Petrolatum, Butane, CI 77891, CI 15850": [], "Silver": ["eu1727"], "CI 19140/CI 45380": ["eu1334"],
                  "Linalool, Butylphenyl\nMethylpropional, Limonene": ["bmhca"], "Aqua\nPhenol\nGlycerin": ["phenol"],
-                 "Linalool, Butylphenyl, Methylpropional": ["bmhca"]}
+                 "Linalool, Butylphenyl, Methylpropional": ["bmhca"],
+                 "Aqua, Benzophenone-3, Benzophenone-4": [], "Benzophenone 3": [], "Benzophenone-3 5%": [], "Benzophenone": ["eu1703"], "Benzophenone 0.1%": ["eu1703"],
+                 "Phenol 0.5%": ["phenol"], "Formaldehyde 1": ["formaldehyde"], "Sodium Hydroxymethylglycinate": [],
+                 "CI 45170": ["eu398"], "CI 77891, CI45170:1": ["eu398"], "C.I. 12075": ["eu397"], "CI 77891/CI 15585": ["eu401"]}
         t = stub + js + ";console.log(JSON.stringify(%s.map(t=>recallCheck(t).map(f=>f.s.key))))" % json.dumps(list(cases))
         out = json.loads(subprocess.run(["node", "-"], input=t, capture_output=True, text=True, check=True).stdout)
         self.assertEqual(dict(zip(cases, out)), cases)
@@ -157,6 +160,7 @@ globalThis.self=globalThis;globalThis.document={getElementById:i=>m[i]??=n(),cre
         self.assertEqual(len(names), len(set(names)))
         self.assertLessEqual({b[1] for b in d["banned"]}, {"flag", "depends"})
         self.assertIn("1 January 2027", next(b[4] for b in d["banned"] if b[0] == "1767"))
+        self.assertNotIn("1669", {b[0] for b in d["banned"]})   # deleted from the law in 2022, still in CosIng
 
     def test_bulk_check(self):
         f = self.root / "range.csv"

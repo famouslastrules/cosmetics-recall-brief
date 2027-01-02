@@ -34,7 +34,7 @@ A stale or cut-short report, a missing or invalid link, a duplicate case, too ma
 
     node tools/bulk_check.mjs range.csv > report.csv
 
-It looks up the substances in `substances.json` first, then `banned.json`. To refresh `banned.json`, export Annexes II to VI from CosIng as `annex_II.csv` to `annex_VI.csv` into one folder and run `python tools/build_banned.py FOLDER`. Then check the dates and notes at the top of that script, because CosIng's export drops footnotes such as later start dates.
+It looks up the substances in `substances.json` first, then `banned.json`. To refresh `banned.json`, export Annexes II to VI from CosIng as `annex_II.csv` to `annex_VI.csv` into one folder and run `python tools/build_banned.py FOLDER`. Then check the dates and notes at the top of that script, because CosIng's export drops footnotes such as later start dates. CosIng can also keep entries that the law has deleted, so compare the entry numbers with the latest consolidated Regulation (EC) No 1223/2009 from publications.europa.eu, and list any extra ones under `DELETED`.
 
 It checks names only: not amounts, restricted ingredients (Annex III) or claims.
 

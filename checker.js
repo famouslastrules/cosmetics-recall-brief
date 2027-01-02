@@ -7,8 +7,11 @@ const parts=t=>/\n/.test(t)?[...new Set([...cut(t),...cut(t.replace(/\s*\n\s*/g,
 // No commas to split on, so a "no match" would mean nothing.
 const unread=t=>cut(t).some(p=>p.length>150);
 function forms(p){
-  const f=[norm(p),norm(p.replace(/\([^)]*\)/g," ")),...[...p.matchAll(/\(([^)]*)\)/g)].map(m=>norm(m[1])),norm(p).replace(/( \d+)+$/,"")];
+  // An amount after the name is dropped, but not the number in Benzophenone-3, a permitted ingredient when Benzophenone is banned.
+  const f=[norm(p),norm(p.replace(/\([^)]*\)/g," ")),...[...p.matchAll(/\(([^)]*)\)/g)].map(m=>norm(m[1])),norm(p.replace(/([\s:–-]+[\d.,]+\s*%|(?<!benzophenone)\s+[\d.,]+)\s*$/i,""))];
   if(/\bCI \d{5}/i.test(p)) f.push(...p.split("/").map(norm));
+  // Colours are labelled by number: CI 45170, CI45170, C.I. 45170:1
+  f.push(...[...p.matchAll(/\bC\.?\s?I\.?\s?(\d{5})(?!\d)/gi)].map(m=>"ci "+m[1]));
   return new Set(f);
 }
 function makeCheck(SUBS,BANNED){
