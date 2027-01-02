@@ -14,16 +14,19 @@ ROOT = Path(__file__).parent.parent
 SKIP = {"358": "furocoumarins: citrus oils and extracts are allowed at natural content",
         "360": "safrole: plant oils are allowed at natural content",
         "904": "petrolatum: allowed when the refining history is known, which a label can't show"}
+# Still in CosIng's export, but no longer in the law
+DELETED = {"1669": "a permitted preservative (Annex V, entry 51), added by mistake and deleted by Regulation (EU) 2022/1531"}
 DEPENDS = {"213": "CosIng also lists iodine complexes here", "1388": "cyclomethicone is a mixture that may contain D4"}
 OUTRIGHT = {"1374", "1375"}   # one paraben each; the wording only adds its salts
-# Label names the export leaves out
-ADD = {"1374": ["Sodium Isopropylparaben"], "1375": ["Sodium Isobutylparaben"], "1388": ["Cyclotetrasiloxane"],
+# Label names the export leaves out. 380, 762, 1372 and 1382 are named this way in the law itself.
+ADD = {"380": ["CI 42555"], "762": ["Asbestos"], "1372": ["CI 76520"], "1382": ["Chloroatranol"], "1374": ["Sodium Isopropylparaben"], "1375": ["Sodium Isobutylparaben"], "1388": ["Cyclotetrasiloxane"],
        "1726": ["Colloidal Copper"], "1727": ["Silver"]}
 # Bans with a later start, from the footnotes that the export drops. 1767: Regulation (EU) 2026/909, Annex, point 1(b),
 # printed there as entry 1752 and renumbered by a correction of 8 May 2026
 DATES = {"1767": "From 1 January 2027, products containing it can’t be newly placed on the EU market. From 1 July 2028, they can’t be sold at all."}
 NOTES = {"1388": "D4 is a banned silicone, and cyclomethicone is a mixture that can contain it. Ask the supplier."}
 NOT_IT = {"4 6 dimethyl pyran 2 one", "defined cell culture media", "fruit", "pitch"}
+COLOUR = re.compile(r"\bC\.?I\.? ?(\d{5})\b")   # how labels name a colour: CI 45170
 CONDITION = re.compile(r"\b(except|exception|unless|if|when used|other than|traces?|nano)\b", re.I)
 CONTAMINANT = re.compile(r"\bif (?:it|they) contains?\b", re.I)   # such as butane with butadiene: a label can't show it
 ITS_SALTS = re.compile(r"(?:,|\band\b)\s*(?:its|their)\b[^;)]*", re.I)
@@ -75,12 +78,13 @@ def short(t):
 def build(folder):
     updated, banned = rows(folder, "II")
     allowed = {norm(n) for a in ("III", "IV", "V", "VI") for r in rows(folder, a)[1] for n in split(r[2]) + from_text(r[1])}
-    live = [(r[0].strip(), " ".join(r[1].split()), r) for r in banned if r[1].strip() != "Moved or deleted"]
+    colours = {n for r in rows(folder, "IV")[1] for n in re.findall(r"\b\d{5}\b", r[2])}   # permitted, so only banned in hair dye
+    live = [(r[0].strip(), " ".join(r[1].split()), r) for r in banned if r[1].strip() != "Moved or deleted" and r[0].strip() not in DELETED]
     best = {}
     for i, (ref, text, r) in enumerate(live):   # by row, because one entry can span several rows
         if ref in SKIP or CONTAMINANT.search(text):
             continue
-        for n in {norm(n) for n in split(r[8]) + from_text(r[1]) + ADD.get(ref, [])} - NOT_IT:
+        for n in {norm(n) for n in split(r[8]) + from_text(r[1]) + ADD.get(ref, []) + ["CI " + n for n in COLOUR.findall(text) if n not in colours]} - NOT_IT:
             # A name can sit under several entries: keep the one whose official wording names it.
             rank = (n in norm(text), not GROUP.search(ITS_SALTS.sub("", text)), -int(re.match(r"\d+", ref)[0]))
             if len(n) > 3 and rank > best.get(n, ((),))[0]:
